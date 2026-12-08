@@ -11,7 +11,8 @@
 #include "gap.h"
 #include "hci.h"
 #include "hci_cmd.h"
-#include "USBHost/HostDriver/BluetoothDongle/tuh_btd.h"
+// Not including tuh_btd.h: its C++ part pulls in TinyUSB, which clashes with BTstack's HID types
+extern "C" void tuh_btd_rx_restart(void);
 #include "ble/le_device_db.h"
 #include "Bluetooth/bootsel_button.h"
 #endif
