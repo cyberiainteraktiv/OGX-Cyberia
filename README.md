@@ -1,3 +1,13 @@
+# OGX-CE - CYBERIA:EDITION
+OGX-Mini build that incorporates the following changes:
+- [x] Xbox 360 wireless controller vibration fix 
+- [x] 8BitDo controller heartbeat fix
+- [ ] CSR 4.0 BT dongle host driver for wireless support across all(?) boards
+- [ ] PS3/Wii + Xbox 360 Rock Band controller + emulation support
+- [ ] Two new original Xbox-specific modes: "DDR" for emulating an official DDR gamepad, and "Lightgun", for emulating an official lightgun with a mouse or Namco GunCon 2 (requires a removed R13 resistor on RP2350-USB-A boards).
+- [ ] Novation Launchpad support as an input device, allowing you to use your Launchpad as a fully customizable controller, great for fighting games or accessibility-related mappings.
+
+
 # OGX-Mini
 ![OGX-Mini Boards](images/OGX-Mini-github.jpg "OGX-Mini Boards")
 
