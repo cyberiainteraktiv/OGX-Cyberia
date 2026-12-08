@@ -45,6 +45,9 @@ bool tuh_btd_mounted(void);
 // tuh_btd_rx_enable(true) so that nothing is delivered before BTstack is open.
 void tuh_btd_rx_enable(bool enable);
 
+// Abort and re-queue the event/ACL IN transfers (recovery for a stalled link).
+void tuh_btd_rx_restart(void);
+
 bool tuh_btd_can_send_cmd(void);
 bool tuh_btd_can_send_acl(void);
 
