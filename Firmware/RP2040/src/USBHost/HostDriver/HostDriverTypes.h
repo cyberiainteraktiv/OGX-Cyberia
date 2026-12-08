@@ -21,10 +21,10 @@ enum class HostDriverType
     XBOX360_CHATPAD,
     HID_GENERIC,
     GUNCON2,
-    LIGHTGUNS,
     ROCKBAND_GUITAR,
     GUITAR_HERO_GUITAR,
     ROCKBAND_KEYBOARD,
+//    LIGHTGUNS,
     DDR
 };
 
