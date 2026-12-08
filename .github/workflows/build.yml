@@ -10,7 +10,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     strategy:
       matrix:
         board:
@@ -27,6 +26,17 @@ jobs:
           - ESP32_BLUEPAD32_I2C
           - ESP32_BLUERETRO_I2C
           #- EXTERNAL_4CH_I2C
+        bt_dongle:
+          - "ON"
+        include:
+          - board: PI_PICOW
+            bt_dongle: "OFF"
+          - board: PI_PICO2W
+            bt_dongle: "OFF"
+          - board: ESP32_BLUEPAD32_I2C
+            bt_dongle: "OFF"
+          - board: ESP32_BLUERETRO_I2C
+            bt_dongle: "OFF"
 
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +60,7 @@ jobs:
       - name: Create Build and Output Folders
         run: mkdir -p build output
 
-      - name: Build OGX-Mini - ${{ matrix.board }}
+      - name: Build OGX-Mini - ${{ matrix.board }} (BT_DONGLE=${{ matrix.bt_dongle }})
         run: |
           cd build
           rm -rf ./*
@@ -58,10 +68,9 @@ jobs:
                 -DCMAKE_BUILD_TYPE=Release \
                 -DOGXM_BOARD=${{ matrix.board }} \
                 -DMAX_GAMEPADS=1 \
-                -DOGXM_BT_DONGLE=ON \
+                -DOGXM_BT_DONGLE=${{ matrix.bt_dongle }} \
                 ../Firmware/RP2040
           cmake --build .
-
           # Move the generated .uf2 file to output/ without knowing the exact version
           FILE=$(find . -name "*.uf2" | head -n 1)
           cp "$FILE" ../output/
@@ -75,7 +84,6 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
-
     steps:
       - name: Download All Artifacts
         uses: actions/download-artifact@v4
