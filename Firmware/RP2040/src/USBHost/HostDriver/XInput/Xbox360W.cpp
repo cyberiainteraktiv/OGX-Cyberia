@@ -92,6 +92,7 @@ bool Xbox360WHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t inst
 
 void Xbox360WHost::connect_cb(Gamepad& gamepad, uint8_t address, uint8_t instance)
 {
+    // A reconnect can arrive while the previous connection's tasks are still pending
     TaskQueue::Core1::cancel_delayed_task(tid_chatpad_keepalive_);
     TaskQueue::Core1::cancel_delayed_task(tid_led_);
 
@@ -100,7 +101,9 @@ void Xbox360WHost::connect_cb(Gamepad& gamepad, uint8_t address, uint8_t instanc
     led_attempts_ = 0;
     led_sent_ = 0;
 
-    //Might not be ready for leds yet, needs delay
+    // The controller may not be ready for its LED yet, and the receiver's OUT endpoint can be busy
+    // (rumble, rumble-enable). A dropped LED command leaves the controller flashing as if it were
+    // still searching, so retry until it has been accepted, and send it twice to be sure.
     TaskQueue::Core1::queue_delayed_task(tid_led_, 500, true,
     [address, instance, this]
     {
@@ -110,6 +113,7 @@ void Xbox360WHost::connect_cb(Gamepad& gamepad, uint8_t address, uint8_t instanc
             led_sent_++;
         }
 
+        // Chatpad init sends back-to-back packets, so run it once the LED packet is no longer in flight
         if (led_sent_ >= 2)
         {
             tuh_xinput::xbox360_chatpad_init(address, instance);
