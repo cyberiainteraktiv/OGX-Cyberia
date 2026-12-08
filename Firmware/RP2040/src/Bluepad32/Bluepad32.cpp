@@ -35,7 +35,10 @@ static_assert((CONFIG_BLUEPAD32_MAX_DEVICES == MAX_GAMEPADS), "Mismatch between 
 
 namespace bluepad32 {
 
-static constexpr uint32_t FEEDBACK_TIME_MS = 250;
+static constexpr uint32_t FEEDBACK_TIME_MS = 250;      // refresh interval for most pads
+static constexpr uint32_t FEEDBACK_TICK_MS = 50;        // timer resolution
+static constexpr uint32_t SWITCH_FEEDBACK_TIME_MS = 100;    // Switch pads need frequent rumble refreshes
+static uint32_t last_feedback_ms_[MAX_GAMEPADS]{};
 static constexpr uint32_t LED_CHECK_TIME_MS = 500;
 
 struct BTDevice {
@@ -125,14 +128,27 @@ static void send_feedback_cb(btstack_timer_source *ts)
             continue;
         }
 
+        const bool is_switch = (bp_device->controller_type == CONTROLLER_TYPE_SwitchProController ||
+                                bp_device->controller_type == CONTROLLER_TYPE_SwitchJoyConRight ||
+                                bp_device->controller_type == CONTROLLER_TYPE_SwitchJoyConLeft);
+        const uint32_t interval = is_switch ? SWITCH_FEEDBACK_TIME_MS : FEEDBACK_TIME_MS;
+        const uint32_t now = board_api::ms_since_boot();
+        if (now - last_feedback_ms_[i] < interval)
+        {
+            continue;
+        }
+
         Gamepad::PadOut gp_out = bt_devices_[i].gamepad->get_pad_out();
         if (gp_out.rumble_l > 0 || gp_out.rumble_r > 0)
         {
-            set_rumble(bp_device, static_cast<uint16_t>(FEEDBACK_TIME_MS), gp_out.rumble_l, gp_out.rumble_r);
+            last_feedback_ms_[i] = now;
+            // Duration must outlast the refresh interval, or the motors stop between refreshes
+            const uint16_t duration = static_cast<uint16_t>(interval + (is_switch ? 100 : 0));
+            set_rumble(bp_device, duration, gp_out.rumble_l, gp_out.rumble_r);
         }
     }
 
-    btstack_run_loop_set_timer(ts, FEEDBACK_TIME_MS);
+    btstack_run_loop_set_timer(ts, FEEDBACK_TICK_MS);
     btstack_run_loop_add_timer(ts);
 }
 
@@ -451,7 +467,7 @@ static uni_error_t device_ready_cb(uni_hid_device_t* device) {
         feedback_timer_set_ = true;
         feedback_timer_.process = send_feedback_cb;
         feedback_timer_.context = nullptr;
-        btstack_run_loop_set_timer(&feedback_timer_, FEEDBACK_TIME_MS);
+        btstack_run_loop_set_timer(&feedback_timer_, FEEDBACK_TICK_MS);
         btstack_run_loop_add_timer(&feedback_timer_);
     }
     return UNI_ERROR_SUCCESS;
