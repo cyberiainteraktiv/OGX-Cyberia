@@ -16,11 +16,45 @@
 #include "Board/board_api.h"
 #include "Board/ogxm_log.h"
 
+#if defined(CONFIG_OGXM_BT_DONGLE)
+#include <pico/flash.h>
+#include "Bluepad32/Bluepad32.h"
+#include "Bluetooth/btstack_dongle.h"
+#include "USBHost/HostDriver/BluetoothDongle/tuh_btd.h"
+#endif
+
 constexpr uint32_t FEEDBACK_DELAY_MS = 200;
 
 Gamepad _gamepads[MAX_GAMEPADS];
 
+#if defined(CONFIG_OGXM_BT_DONGLE)
+static bool bt_started_ = false;
+
+static void bt_dongle_removed() {
+    // BTstack state is gone with the dongle, restart clean (USB re-enumerates for the console)
+    if (bt_started_) {
+        OGXM_LOG("Bluetooth dongle removed, rebooting.\n");
+        TaskQueue::Core0::queue_task([]() {
+            board_api::usb::disconnect_all();
+            board_api::reboot();
+        });
+    }
+}
+
+static void bt_dongle_task() {
+    btstack_dongle_task();
+    if (!bt_started_ && btstack_dongle_present()) {
+        bt_started_ = true;
+        OGXM_LOG("Bluetooth dongle found, starting Bluepad32.\n");
+        bluepad32::init(_gamepads);     // powers on HCI, BTstack then talks to the dongle
+    }
+}
+#endif
+
 void core1_task() {
+#if defined(CONFIG_OGXM_BT_DONGLE)
+    flash_safe_execute_core_init();     // BTstack TLV writes use flash_safe_execute
+#endif
     HostManager& host_manager = HostManager::get_instance();
     host_manager.initialize(_gamepads);
 
@@ -35,6 +69,11 @@ void core1_task() {
 
     tuh_init(BOARD_TUH_RHPORT);
 
+#if defined(CONFIG_OGXM_BT_DONGLE)
+    btstack_dongle_init();
+    tuh_btd_set_mount_callbacks(nullptr, bt_dongle_removed);
+#endif
+
     uint32_t tid_feedback = TaskQueue::Core1::get_new_task_id();
     TaskQueue::Core1::queue_delayed_task(tid_feedback, FEEDBACK_DELAY_MS, true, 
     [&host_manager] {
@@ -44,6 +83,9 @@ void core1_task() {
     while (true) {
         TaskQueue::Core1::process_tasks();
         tuh_task();
+#if defined(CONFIG_OGXM_BT_DONGLE)
+        bt_dongle_task();
+#endif
     }
 }
 
@@ -68,6 +110,10 @@ void set_gp_check_timer(uint32_t task_id) {
 //Called by tusb host so we know to connect or disconnect usb
 void standard::host_mounted(bool host_mounted) {
     static std::atomic<bool> tud_is_inited = false;
+#if defined(CONFIG_OGXM_BT_DONGLE)
+    // With a dongle, the Bluetooth status code owns the LED (blue)
+    if (!btstack_dongle_present())
+#endif
     board_api::set_led(host_mounted);
 
     if (!host_mounted && tud_is_inited.load()) {
@@ -98,6 +144,9 @@ void standard::initialize() {
 }
 
 void standard::run() {
+#if defined(CONFIG_OGXM_BT_DONGLE)
+    flash_safe_execute_core_init();     // lets core1 flash_safe_execute without stalling on us
+#endif
     multicore_reset_core1();
     multicore_launch_core1(core1_task);
 

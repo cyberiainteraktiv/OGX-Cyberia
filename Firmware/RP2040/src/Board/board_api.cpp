@@ -50,6 +50,24 @@ void set_led(bool state) {
     mutex_exit(&gpio_mutex_);
 }
 
+void set_led_rgb(uint8_t r, uint8_t g, uint8_t b) {
+    mutex_enter_blocking(&gpio_mutex_);
+
+    if (board_api_rgb::set_led) {
+        board_api_rgb::set_led(r, g, b);
+    } else {
+        const bool on = (r | g | b) != 0;
+        if (board_api_led::set_led) {
+            board_api_led::set_led(on);
+        }
+        if (board_api_bt::set_led) {
+            board_api_bt::set_led(on);
+        }
+    }
+
+    mutex_exit(&gpio_mutex_);
+}
+
 void reboot() {
     #define AIRCR_REG (*((volatile uint32_t *)(0xE000ED0C)))
     #define AIRCR_SYSRESETREQ (1 << 2)

@@ -19,6 +19,9 @@ std::ostream& operator<<(std::ostream& os, DeviceDriverType type) {
         case DeviceDriverType::XBOXOG:        os << "XBOXOG"; break;
         case DeviceDriverType::XBOXOG_SB:     os << "XBOXOG_SB"; break;
         case DeviceDriverType::XBOXOG_XR:     os << "XBOXOG_XR"; break;
+        case DeviceDriverType::XBOXOG_LG:     os << "XBOXOG_LG"; break;
+        case DeviceDriverType::XINPUT_GUITAR: os << "XINPUT_GUITAR"; break;
+        case DeviceDriverType::XINPUT_KEYBOARD: os << "XINPUT_KEYBOARD"; break;
         case DeviceDriverType::XINPUT:        os << "XINPUT"; break;
         case DeviceDriverType::PS3:           os << "PS3"; break;
         case DeviceDriverType::DINPUT:        os << "DINPUT"; break;

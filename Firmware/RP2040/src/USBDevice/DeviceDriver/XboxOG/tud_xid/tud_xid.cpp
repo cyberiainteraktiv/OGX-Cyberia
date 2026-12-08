@@ -47,6 +47,10 @@ struct Interface
 static std::array<Interface, CFG_TUD_XID * INTERFACE_MULT> interfaces_;
 static Type xid_type_{Type::GAMEPAD};
 
+static uint8_t calibration_buffer_[XboxOG::LG::CALIBRATION_LEN];
+static lightgun::Calibration calibration_;
+static bool calibration_pending_{false};
+
 static inline RequestType get_request_type(const tusb_control_request_t *request)
 {
     if (request->bmRequestType == XboxOG::GET_REPORT_REQ_TYPE && request->bRequest == XboxOG::GET_REPORT_REQ && request->wValue == XboxOG::GET_REPORT_VALUE)
@@ -187,6 +191,9 @@ static uint16_t xid_open(uint8_t rhport, tusb_desc_interface_t const *itf_desc, 
         case Type::XREMOTE:
             driver_len = XboxOG::XR::DRIVER_LEN;
             break;
+        case Type::LIGHTGUN:
+            driver_len = XboxOG::LG::DRIVER_LEN;
+            break;
     }
 
     TU_ASSERT(max_len >= driver_len, 0);
@@ -276,6 +283,7 @@ bool xremote_control_xfer(uint8_t rhport, uint8_t stage, tusb_control_request_t 
 
 bool steelbattalion_control_xfer(uint8_t rhport, uint8_t stage, tusb_control_request_t const *request, Interface *p_xid);
 bool duke_control_xfer(uint8_t rhport, uint8_t stage, tusb_control_request_t const *request, Interface *p_xid);
+bool lightgun_control_xfer(uint8_t rhport, uint8_t stage, tusb_control_request_t const *request, Interface *p_xid);
 
 bool xid_control_xfer_cb(uint8_t rhport, uint8_t stage, tusb_control_request_t const *request)
 {
@@ -326,6 +334,9 @@ bool xid_control_xfer_cb(uint8_t rhport, uint8_t stage, tusb_control_request_t c
             break;
         case Type::XREMOTE:
             ret = xremote_control_xfer(rhport, stage, request, &interface);
+            break;
+        case Type::LIGHTGUN:
+            ret = lightgun_control_xfer(rhport, stage, request, &interface);
             break;
         default:
             break;
@@ -479,6 +490,74 @@ bool duke_control_xfer(uint8_t rhport, uint8_t stage, tusb_control_request_t con
         return true;
     }
     return false;
+}
+
+bool lightgun_control_xfer(uint8_t rhport, uint8_t stage, tusb_control_request_t const *request, Interface *p_xid)
+{
+    if (request->bmRequestType == XboxOG::SET_REPORT_REQ_TYPE && request->bRequest == XboxOG::SET_REPORT_REQ &&
+        request->wValue == XboxOG::LG::CALIBRATION_VALUE && request->wLength == XboxOG::LG::CALIBRATION_LEN)
+    {
+        if (stage == CONTROL_STAGE_SETUP)
+        {
+            return tud_control_xfer(rhport, request, calibration_buffer_, sizeof(calibration_buffer_));
+        }
+        if (stage == CONTROL_STAGE_ACK)
+        {
+            //Bytes 0-1 are the report header, then four little endian int16
+            auto read_le = [](uint8_t offset) {
+                return static_cast<int16_t>(calibration_buffer_[offset] | (calibration_buffer_[offset + 1] << 8));
+            };
+            calibration_.center_x   = read_le(2);
+            calibration_.center_y   = read_le(4);
+            calibration_.top_left_x = read_le(6);
+            calibration_.top_left_y = read_le(8);
+            calibration_pending_ = true;
+        }
+        return true;
+    }
+
+    const void* data = nullptr;
+    uint16_t len = 0;
+
+    if (request->bmRequestType == XboxOG::GET_DESC_REQ_TYPE && request->bRequest == XboxOG::GET_DESC_REQ &&
+        request->wValue == XboxOG::GET_DESC_VALUE)
+    {
+        data = XboxOG::LG::XID_DEVICE_DESCRIPTORS;
+        len = sizeof(XboxOG::LG::XID_DEVICE_DESCRIPTORS);
+    }
+    else if (request->bmRequestType == XboxOG::GET_CAP_REQ_TYPE && request->bRequest == XboxOG::GET_CAP_REQ &&
+             request->wValue == XboxOG::GET_CAP_VALUE_IN)
+    {
+        data = XboxOG::LG::XID_CAPABILITIES_IN;
+        len = sizeof(XboxOG::LG::XID_CAPABILITIES_IN);
+    }
+    else if (request->bmRequestType == XboxOG::GET_CAP_REQ_TYPE && request->bRequest == XboxOG::GET_CAP_REQ &&
+             request->wValue == XboxOG::GET_CAP_VALUE_OUT)
+    {
+        data = XboxOG::LG::XID_CAPABILITIES_OUT;
+        len = sizeof(XboxOG::LG::XID_CAPABILITIES_OUT);
+    }
+    else
+    {
+        return false;
+    }
+
+    if (stage == CONTROL_STAGE_SETUP)
+    {
+        tud_control_xfer(rhport, request, const_cast<void*>(data), len);
+    }
+    return true;
+}
+
+bool get_lightgun_calibration(lightgun::Calibration& calibration)
+{
+    if (!calibration_pending_)
+    {
+        return false;
+    }
+    calibration_pending_ = false;
+    calibration = calibration_;
+    return true;
 }
 
 } // namespace TUDXID

@@ -36,9 +36,11 @@ SOFTWARE.
 #include "device/usbd.h"
 #include "device/usbd_pvt.h"
 
+#include "LightGun/LightGunMath.h"
+
 namespace tud_xid
 {
-    enum class Type { GAMEPAD, STEELBATTALION, XREMOTE };
+    enum class Type { GAMEPAD, STEELBATTALION, XREMOTE, LIGHTGUN };
 
     void initialize(tud_xid::Type xid_type);
 
@@ -49,6 +51,8 @@ namespace tud_xid
     bool send_report(uint8_t idx, const uint8_t* buffer, uint16_t len);
     bool send_report_ready(uint8_t idx);
     bool xremote_rom_available();
+    //Returns true once for each calibration report received from the console
+    bool get_lightgun_calibration(lightgun::Calibration& calibration);
 
 } // namespace TUDXID
 

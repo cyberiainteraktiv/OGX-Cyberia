@@ -9,6 +9,8 @@
 #include "USBDevice/DeviceDriver/XboxOG/XboxOG_GP.h"
 #include "USBDevice/DeviceDriver/XboxOG/XboxOG_SB.h"
 #include "USBDevice/DeviceDriver/XboxOG/XboxOG_XR.h"
+#include "USBDevice/DeviceDriver/XboxOG/XboxOG_LG.h"
+#include "USBDevice/DeviceDriver/XInput/XInputInstruments.h"
 #include "USBDevice/DeviceDriver/WebApp/WebApp.h"
 #include "USBDevice/DeviceManager.h"
 
@@ -46,8 +48,20 @@ void DeviceManager::initialize_driver(  DeviceDriverType driver_type,
         case DeviceDriverType::XBOXOG_SB:
             device_driver_ = std::make_unique<XboxOGSBDevice>();
             break;
+        case DeviceDriverType::XINPUT_GUITAR:
+            printf("XINPUT GUITAR Loaded\n");
+            device_driver_ = std::make_unique<XInputGuitarDevice>();
+            break;
+        case DeviceDriverType::XINPUT_KEYBOARD:
+            printf("XINPUT KEYBOARD Loaded\n");
+            device_driver_ = std::make_unique<XInputKeyboardDevice>();
+            break;
         case DeviceDriverType::XBOXOG_XR:
             device_driver_ = std::make_unique<XboxOGXRDevice>();
+            break;
+        case DeviceDriverType::XBOXOG_LG:
+            printf("XBOXOG LG Loaded\n");
+            device_driver_ = std::make_unique<XboxOGLGDevice>();
             break;
         case DeviceDriverType::WEBAPP:
             device_driver_ = std::make_unique<WebAppDevice>();

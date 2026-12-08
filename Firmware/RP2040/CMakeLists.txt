@@ -74,6 +74,8 @@ set(SOURCES_BOARD
     ${SRC}/USBDevice/DeviceDriver/XboxOG/XboxOG_GP.cpp
     ${SRC}/USBDevice/DeviceDriver/XboxOG/XboxOG_SB.cpp
     ${SRC}/USBDevice/DeviceDriver/XboxOG/XboxOG_XR.cpp
+    ${SRC}/USBDevice/DeviceDriver/XboxOG/XboxOG_LG.cpp
+    ${SRC}/USBDevice/DeviceDriver/XInput/XInputInstruments.cpp
     ${SRC}/USBDevice/DeviceDriver/DInput/DInput.cpp
     ${SRC}/USBDevice/DeviceDriver/WebApp/WebApp.cpp
     ${SRC}/USBDevice/DeviceDriver/XInput/tud_xinput/tud_xinput.cpp
@@ -214,11 +216,11 @@ else()
 endif()
 
 # Optional: default or lock USB output mode.
-# OGXM_FIXED_DRIVER = one of: XINPUT, DINPUT, XBOXOG, XBOXOG_SB, XBOXOG_XR, SWITCH, WIIU, WII, PS3, PSCLASSIC, WEBAPP.
+# OGXM_FIXED_DRIVER = one of: XINPUT, DINPUT, XBOXOG, XBOXOG_SB, XBOXOG_XR, XBOXOG_LG, XINPUT_GUITAR, XINPUT_KEYBOARD, SWITCH, WIIU, WII, PS3, PSCLASSIC, WEBAPP.
 #   Empty = use first valid driver as default, combos enabled.
 #   Set = use that mode as default (first boot / NVS init). If OGXM_FIXED_DRIVER_ALLOW_COMBOS=OFF (default):
 #     combos disabled, mode locked. If OGXM_FIXED_DRIVER_ALLOW_COMBOS=ON: default is this mode, combos still work.
-set(OGXM_FIXED_DRIVER "" CACHE STRING "Default/lock output mode. One of: XINPUT, DINPUT, XBOXOG, XBOXOG_SB, XBOXOG_XR, SWITCH, WIIU, WII, PS3, PSCLASSIC, WEBAPP. Empty = combos enabled.")
+set(OGXM_FIXED_DRIVER "" CACHE STRING "Default/lock output mode. One of: XINPUT, DINPUT, XBOXOG, XBOXOG_SB, XBOXOG_XR, XBOXOG_LG, XINPUT_GUITAR, XINPUT_KEYBOARD, SWITCH, WIIU, WII, PS3, PSCLASSIC, WEBAPP. Empty = combos enabled.")
 set(OGXM_FIXED_DRIVER_ALLOW_COMBOS OFF CACHE BOOL "If OGXM_FIXED_DRIVER is set: ON = use it as default but allow combos to change mode; OFF = lock to that mode, combos disabled.")
 if(OGXM_FIXED_DRIVER)
     add_compile_definitions(CONFIG_OGXM_FIXED_DRIVER=1)
@@ -246,10 +248,16 @@ if(OGXM_FIXED_DRIVER)
         add_compile_definitions(OGXM_FIXED_DRIVER_TYPE=9)
     elseif(OGXM_FIXED_DRIVER STREQUAL "WII")
         add_compile_definitions(OGXM_FIXED_DRIVER_TYPE=10)
+    elseif(OGXM_FIXED_DRIVER STREQUAL "XBOXOG_LG")
+        add_compile_definitions(OGXM_FIXED_DRIVER_TYPE=11)
+    elseif(OGXM_FIXED_DRIVER STREQUAL "XINPUT_GUITAR")
+        add_compile_definitions(OGXM_FIXED_DRIVER_TYPE=12)
+    elseif(OGXM_FIXED_DRIVER STREQUAL "XINPUT_KEYBOARD")
+        add_compile_definitions(OGXM_FIXED_DRIVER_TYPE=13)
     elseif(OGXM_FIXED_DRIVER STREQUAL "WEBAPP")
         add_compile_definitions(OGXM_FIXED_DRIVER_TYPE=100)
     else()
-        message(FATAL_ERROR "OGXM_FIXED_DRIVER must be one of: XINPUT, DINPUT, XBOXOG, XBOXOG_SB, XBOXOG_XR, SWITCH, WIIU, WII, PS3, PSCLASSIC, WEBAPP")
+        message(FATAL_ERROR "OGXM_FIXED_DRIVER must be one of: XINPUT, DINPUT, XBOXOG, XBOXOG_SB, XBOXOG_XR, XBOXOG_LG, XINPUT_GUITAR, XINPUT_KEYBOARD, SWITCH, WIIU, WII, PS3, PSCLASSIC, WEBAPP")
     endif()
     if(OGXM_FIXED_DRIVER STREQUAL "WII")
         message(STATUS "Wii-only build: ${OGXM_FIXED_DRIVER} (combos disabled, build option only)")
@@ -281,6 +289,10 @@ if(EN_USB_HOST)
         ${SRC}/USBHost/HostDriver/PS3/PS3.cpp
         ${SRC}/USBHost/HostDriver/N64/N64.cpp
         ${SRC}/USBHost/HostDriver/HIDGeneric/HIDGeneric.cpp
+        # Namco GunCon2 (vendor class)
+        ${SRC}/USBHost/HostDriver/GunCon2/GunCon2.cpp
+        ${SRC}/USBHost/HostDriver/RockBand/RockBand.cpp
+        ${SRC}/USBHost/HostDriver/GunCon2/tuh_guncon2.cpp
 
         ${SRC}/USBHost/HIDParser/HIDJoystick.cpp
         ${SRC}/USBHost/HIDParser/HIDReportDescriptor.cpp
@@ -341,6 +353,49 @@ if(EN_BLUETOOTH)
             ${SRC}/Wii/wiimote-lib
         )
     endif()
+endif()
+
+# Bluetooth through a generic USB (CSR8510 etc.) dongle plugged into the USB host port.
+# Bluepad32/BTstack run on core1, talking HCI to the dongle through TinyUSB host.
+# Usage: -DOGXM_BT_DONGLE=ON (boards with a PIO USB host port and no radio, e.g. RP2350_USB_A)
+option(OGXM_BT_DONGLE "Use a USB Bluetooth dongle for wireless controllers" OFF)
+if(OGXM_BT_DONGLE)
+    if(NOT EN_USB_HOST)
+        message(FATAL_ERROR "OGXM_BT_DONGLE needs a board with USB host.")
+    endif()
+    if(EN_BLUETOOTH)
+        message(FATAL_ERROR "OGXM_BT_DONGLE is for boards without a Bluetooth radio (not Pico W).")
+    endif()
+    message(STATUS "Bluetooth USB dongle support enabled.")
+    add_compile_definitions(CONFIG_OGXM_BT_DONGLE=1)
+
+    # BTstack pairing data (TLV) is kept in its own 8KB just below the NVS settings
+    # sectors, which live at the very end of flash (see NVSTool.h)
+    add_compile_definitions(
+        PICO_FLASH_BANK_TOTAL_SIZE=8192
+        PICO_FLASH_BANK_STORAGE_OFFSET=\(PICO_FLASH_SIZE_BYTES-4096*NVS_SECTORS-8192\)
+    )
+
+    list(APPEND SOURCES_BOARD
+        ${SRC}/Bluepad32/Bluepad32.cpp
+        ${SRC}/Bluetooth/btstack_dongle.c
+        ${SRC}/Bluetooth/bootsel_button.c
+        ${SRC}/Bluetooth/hci_transport_tuh_btd.c
+        ${SRC}/USBHost/HostDriver/BluetoothDongle/tuh_btd.cpp
+    )
+    list(APPEND INC_DIRS_BOARD
+        ${SRC}
+    )
+    list(APPEND LIBS_BOARD
+        bluepad32
+        pico_btstack_ble
+        pico_btstack_classic
+        pico_btstack_flash_bank
+        pico_btstack_run_loop_async_context
+        pico_async_context_poll
+        pico_flash
+        pico_multicore
+    )
 endif()
 
 if(EN_RGB)
@@ -510,6 +565,15 @@ endif()
 
 if(EN_BLUETOOTH)
     add_subdirectory(${BLUEPAD32_ROOT}/src/components/bluepad32 libbluepad32)
+endif()
+
+if(OGXM_BT_DONGLE)
+    add_subdirectory(${BLUEPAD32_ROOT}/src/components/bluepad32 libbluepad32)
+    # Bluepad32 links the cyw43 radio libs for the Pico W; there is none here.
+    # target_link_libraries() also fills the INTERFACE list, so replace both.
+    set(BP32_DONGLE_LIBS pico_stdlib pico_btstack_ble pico_btstack_classic)
+    set_property(TARGET bluepad32 PROPERTY LINK_LIBRARIES ${BP32_DONGLE_LIBS})
+    set_property(TARGET bluepad32 PROPERTY INTERFACE_LINK_LIBRARIES ${BP32_DONGLE_LIBS})
 endif()
 
 add_subdirectory(${LIBFIXMATH_PATH} libfixmath)

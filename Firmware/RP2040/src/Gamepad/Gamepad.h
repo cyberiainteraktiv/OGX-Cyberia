@@ -125,6 +125,10 @@ public:
 
     using ChatpadIn = std::array<uint8_t, 3>;
 
+    //Set alongside PadIn by light gun hosts. Kept out of PadIn so that its size
+    //(sent over I2C on some boards) does not change.
+    enum class GunState : uint8_t { NOT_A_GUN, OFFSCREEN, ONSCREEN };
+
 #pragma pack(pop)
 
     Gamepad()
@@ -150,6 +154,18 @@ public:
     {
         mutex_enter_blocking(&pad_in_mutex_);
         PadIn pad_in = pad_in_;
+        new_pad_in_.store(false);
+        mutex_exit(&pad_in_mutex_);
+
+        return pad_in;
+    }
+
+    //PadIn plus the gun state that was set with it
+    inline PadIn get_pad_in(GunState& gun_state)
+    {
+        mutex_enter_blocking(&pad_in_mutex_);
+        PadIn pad_in = pad_in_;
+        gun_state = gun_state_;
         new_pad_in_.store(false);
         mutex_exit(&pad_in_mutex_);
 
@@ -205,6 +221,16 @@ public:
     {
         mutex_enter_blocking(&pad_in_mutex_);
         pad_in_ = pad_in;
+        gun_state_ = GunState::NOT_A_GUN;
+        new_pad_in_.store(true);
+        mutex_exit(&pad_in_mutex_);
+    }
+
+    inline void set_gun_pad_in(const PadIn& pad_in, GunState gun_state)
+    {
+        mutex_enter_blocking(&pad_in_mutex_);
+        pad_in_ = pad_in;
+        gun_state_ = gun_state;
         new_pad_in_.store(true);
         mutex_exit(&pad_in_mutex_);
     }
@@ -228,6 +254,7 @@ public:
 	{ 
         mutex_enter_blocking(&pad_in_mutex_);
         pad_in_ = PadIn();
+        gun_state_ = GunState::NOT_A_GUN;
         mutex_exit(&pad_in_mutex_);
         new_pad_in_.store(true);
     }
@@ -348,6 +375,7 @@ private:
 
     PadOut pad_out_;
     PadIn pad_in_;
+    GunState gun_state_{GunState::NOT_A_GUN};
     ChatpadIn chatpad_in_{0};
 
     std::atomic<bool> new_pad_in_{false};

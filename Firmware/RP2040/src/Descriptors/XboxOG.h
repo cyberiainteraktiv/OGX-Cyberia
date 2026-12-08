@@ -177,6 +177,97 @@ namespace XboxOG
 
     }; // GP
 
+    namespace LG // Light Gun
+    {
+        //Byte 3 of the input report
+        static constexpr uint8_t FLAG_LIGHT_VISIBLE = 0x20;
+
+        //Output report carrying calibration: wValue 0x0201, 10 bytes
+        static constexpr uint16_t CALIBRATION_VALUE = 0x0201;
+        static constexpr uint16_t CALIBRATION_LEN = 10;
+
+        #pragma pack(push, 1)
+        struct InReport
+        {
+            uint8_t reserved1;
+            uint8_t report_len;
+            uint8_t buttons;
+            uint8_t flags;
+            uint8_t a;          //Trigger
+            uint8_t b;
+            uint8_t x;
+            uint8_t y;
+            uint8_t black;
+            uint8_t white;
+            uint8_t trigger_l;  //Unused
+            uint8_t trigger_r;  //Unused
+            int16_t aim_x;      //0 = center, positive = right
+            int16_t aim_y;      //0 = center, positive = up
+            int16_t unused_rx;
+            int16_t unused_ry;
+        };
+        static_assert(sizeof(InReport) == 20, "XboxOG::LG::InReport is not the correct size");
+        #pragma pack(pop)
+
+        //IDs listed on xboxdevwiki for the EMS TopGun II in Xbox mode
+        static const tusb_desc_device_t DEVICE_DESCRIPTORS =
+        {
+            .bLength = sizeof(tusb_desc_device_t),
+            .bDescriptorType = TUSB_DESC_DEVICE,
+            .bcdUSB = 0x0110,
+            .bDeviceClass = 0x00,
+            .bDeviceSubClass = 0x00,
+            .bDeviceProtocol = 0x00,
+            .bMaxPacketSize0 = CFG_TUD_ENDPOINT0_SIZE,
+            .idVendor = 0x0B9A,
+            .idProduct = 0x016B,
+            .bcdDevice = 0x0457,
+            .iManufacturer = 0x00,
+            .iProduct = 0x00,
+            .iSerialNumber = 0x00,
+            .bNumConfigurations = 0x01
+        };
+
+        //Same single-interface, two-endpoint layout as the Duke
+        static constexpr uint16_t DRIVER_LEN = GP::DRIVER_LEN;
+        static const uint8_t* const CONFIGURATION_DESCRIPTORS = GP::CONFIGURATION_DESCRIPTORS;
+
+        static const uint8_t XID_DEVICE_DESCRIPTORS[] =
+        {
+            0x10,       //bLength
+            0x42,       //bDescriptorType
+            0x00, 0x01, //bcdXid
+            0x01,       //bType: game controller
+            GET_DESC_SUBTYPE_LIGHTGUN,
+            0x14,       //Max input report size
+            0x06,       //Max output report size
+            0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+        };
+
+        //Bits set where a field is valid (derived from the report layout)
+        static const uint8_t XID_CAPABILITIES_IN[] =
+        {
+            0x00,
+            0x14,
+            0x3F,                   //D-pad, Start, Back
+            FLAG_LIGHT_VISIBLE,
+            0xFF, 0xFF, 0xFF, 0xFF, //A, B, X, Y
+            0xFF, 0xFF,             //Black, White
+            0x00, 0x00,             //No analog triggers
+            0xFF, 0xFF, 0xFF, 0xFF, //Aim X, Y
+            0x00, 0x00, 0x00, 0x00
+        };
+        static_assert(sizeof(XID_CAPABILITIES_IN) == 20, "Bad light gun capabilities length");
+
+        static const uint8_t XID_CAPABILITIES_OUT[] =
+        {
+            0x00,
+            0x06,
+            0xFF, 0xFF, 0xFF, 0xFF
+        };
+
+    }; // LG
+
     namespace SB // Steel Battalion
     {
         static constexpr uint16_t AIMING_MID = 32768;

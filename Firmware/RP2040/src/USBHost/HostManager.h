@@ -25,6 +25,8 @@
 #include "USBHost/HostDriver/XInput/XboxOG.h"
 #include "USBHost/HostDriver/N64/N64.h"
 #include "USBHost/HostDriver/HIDGeneric/HIDGeneric.h"
+#include "USBHost/HostDriver/GunCon2/GunCon2.h"
+#include "USBHost/HostDriver/RockBand/RockBand.h"
 
 #define MAX_INTERFACES MAX_GAMEPADS //This may change if support is added for audio or other chatpads beside 360 wireless
 
@@ -107,6 +109,18 @@ public:
 				break;
 			case HostDriverType::XBOX360W: //Composite device, takes up all 4 gamepads when mounted
 				interface.driver = std::make_unique<Xbox360WHost>(gp_idx);
+				break;
+			case HostDriverType::GUNCON2:
+				interface.driver = std::make_unique<GunCon2Host>(gp_idx);
+				break;
+			case HostDriverType::ROCKBAND_GUITAR:
+				interface.driver = std::make_unique<RockBandHost>(gp_idx, RockBandHost::Variant::RB_GUITAR);
+				break;
+			case HostDriverType::GUITAR_HERO_GUITAR:
+				interface.driver = std::make_unique<RockBandHost>(gp_idx, RockBandHost::Variant::GH_GUITAR);
+				break;
+			case HostDriverType::ROCKBAND_KEYBOARD:
+				interface.driver = std::make_unique<RockBandHost>(gp_idx, RockBandHost::Variant::KEYBOARD);
 				break;
 			default:
 				if (is_hid_gamepad(report_desc, desc_len))

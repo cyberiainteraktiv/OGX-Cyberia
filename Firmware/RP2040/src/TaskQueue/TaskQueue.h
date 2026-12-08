@@ -2,6 +2,7 @@
 #define TASK_QUEUE_H
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>

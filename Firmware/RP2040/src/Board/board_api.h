@@ -9,6 +9,8 @@ namespace board_api {
     void init_bluetooth();
     void reboot();
     void set_led(bool state);
+    // RGB LED color; boards with a plain LED light it for any non-zero color
+    void set_led_rgb(uint8_t r, uint8_t g, uint8_t b);
     uint32_t ms_since_boot();
 
     namespace usb {

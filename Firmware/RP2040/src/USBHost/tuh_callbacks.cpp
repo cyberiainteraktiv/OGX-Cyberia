@@ -5,12 +5,24 @@
 #include "class/hid/hid_host.h"
 
 #include "USBHost/HostDriver/XInput/tuh_xinput/tuh_xinput.h"
+#include "USBHost/HostDriver/GunCon2/tuh_guncon2.h"
+#if defined(CONFIG_OGXM_BT_DONGLE)
+#include "USBHost/HostDriver/BluetoothDongle/tuh_btd.h"
+#endif
 #include "USBHost/HostManager.h"
 #include "OGXMini/OGXMini.h"
 
 usbh_class_driver_t const* usbh_app_driver_get_cb(uint8_t* driver_count) {
-    *driver_count = 1;
-    return tuh_xinput::class_driver();
+    //TinyUSB expects the app class drivers as one contiguous array
+    static const usbh_class_driver_t drivers[] = {
+        *tuh_xinput::class_driver(),
+        *tuh_guncon2::class_driver()
+#if defined(CONFIG_OGXM_BT_DONGLE)
+        , *tuh_btd::class_driver()
+#endif
+    };
+    *driver_count = TU_ARRAY_SIZE(drivers);
+    return drivers;
 }
 
 //HID
@@ -37,6 +49,27 @@ void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance) {
 
 void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
     HostManager::get_instance().process_report(dev_addr, instance, report, len);
+}
+
+//GUNCON2
+
+void tuh_guncon2::mount_cb(uint8_t dev_addr) {
+    if (HostManager::get_instance().setup_driver(HostDriverType::GUNCON2, dev_addr, 0)) {
+        OGXMini::host_mounted(true, HostDriverType::GUNCON2);
+    }
+}
+
+void tuh_guncon2::unmount_cb(uint8_t dev_addr) {
+    HostManager& host_manager = HostManager::get_instance();
+    host_manager.deinit_driver(HostManager::DriverClass::NONE, dev_addr, 0);
+
+    if (!host_manager.any_mounted()) {
+        OGXMini::host_mounted(false);
+    }
+}
+
+void tuh_guncon2::report_received_cb(uint8_t dev_addr, const uint8_t* report, uint16_t len) {
+    HostManager::get_instance().process_report(dev_addr, 0, report, len);
 }
 
 //XINPUT
