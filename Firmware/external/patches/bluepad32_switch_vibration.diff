@@ -1,5 +1,5 @@
 diff --git a/src/components/bluepad32/parser/uni_hid_parser_switch.c b/src/components/bluepad32/parser/uni_hid_parser_switch.c
-index d4afdef..627beaa 100644
+index d4afdef..a155929 100644
 --- a/src/components/bluepad32/parser/uni_hid_parser_switch.c
 +++ b/src/components/bluepad32/parser/uni_hid_parser_switch.c
 @@ -69,6 +69,7 @@ enum switch_state {
@@ -65,3 +65,30 @@ index d4afdef..627beaa 100644
  static void fsm_update_led(struct uni_hid_device_s* d) {
      switch_instance_t* ins = get_switch_instance(d);
      ins->state = STATE_UPDATE_LED;
+@@ -1142,6 +1163,13 @@ static struct switch_rumble_amp_data find_rumble_amp(uint16_t amp) {
+     return rumble_amps[i];
+ }
+ 
++// 0 = off, otherwise map 1..255 to a clearly perceptible range of the amplitude table (max 1003)
++static uint16_t switch_magnitude_to_amp(uint8_t magnitude) {
++    if (magnitude == 0)
++        return 0;
++    return (uint16_t)(120 + ((uint32_t)magnitude * (1003 - 120)) / 255);
++}
++
+ static void switch_encode_rumble(uint8_t* data, uint16_t freq_low, uint16_t freq_high, uint16_t amp) {
+     struct switch_rumble_freq_data freq_data_low;
+     struct switch_rumble_freq_data freq_data_high;
+@@ -1321,8 +1349,10 @@ static void switch_play_dual_rumble_now(uni_hid_device_t* d,
+     struct switch_subcmd_request req = {
+         .report_id = OUTPUT_RUMBLE_ONLY,
+     };
+-    switch_encode_rumble(req.rumble_left, weak_magnitude << 2, weak_magnitude, 500);
+-    switch_encode_rumble(req.rumble_right, strong_magnitude << 2, strong_magnitude, 500);
++    // Original code used a fixed amplitude and derived the frequencies from the magnitudes,
++    // which gave weak, odd-feeling rumble. Use the usual 160 Hz / 320 Hz bands and scale the amplitude.
++    switch_encode_rumble(req.rumble_left, 160, 320, switch_magnitude_to_amp(weak_magnitude));
++    switch_encode_rumble(req.rumble_right, 160, 320, switch_magnitude_to_amp(strong_magnitude));
+ 
+     // Rumble request don't include the last byte of "switch_subcmd_request": subcmd_id
+     send_subcmd(d, &req, sizeof(req) - 1);
