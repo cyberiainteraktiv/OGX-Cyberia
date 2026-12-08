@@ -9,6 +9,9 @@
 #include "btstack_run_loop.h"
 #if defined(CONFIG_OGXM_BT_DONGLE)
 #include "gap.h"
+#include "hci.h"
+#include "hci_cmd.h"
+#include "USBHost/HostDriver/BluetoothDongle/tuh_btd.h"
 #include "ble/le_device_db.h"
 #include "Bluetooth/bootsel_button.h"
 #endif
@@ -151,6 +154,78 @@ static bool pairing_active_ = false;
 static uint32_t pairing_start_ms_ = 0;
 static bool bootsel_prev_ = false;
 
+// ---- Link watchdog ----
+// While a pad is connected, poll the dongle with a harmless HCI command every
+// WATCHDOG_POLL_MS. Its answer (or any other event) must show up quickly. If nothing
+// arrives from the dongle for a long time, the USB event pipe is stuck and a pad that
+// has gone away is never reported as disconnected. Recovery:
+//  1. re-queue the USB IN transfers
+//  2. if still silent, power cycle the HCI layer, which drops every connection
+static constexpr uint32_t WATCHDOG_POLL_MS = 2000;
+static constexpr uint32_t WATCHDOG_REQUEUE_MS = 8000;
+static constexpr uint32_t WATCHDOG_RESET_MS = 14000;
+
+static btstack_packet_callback_registration_t hci_event_reg_;
+static uint32_t last_hci_event_ms_ = 0;
+static uint32_t last_wd_poll_ms_ = 0;
+static bool wd_requeued_ = false;
+static bool wd_registered_ = false;
+
+static void hci_event_cb(uint8_t packet_type, uint16_t channel, uint8_t* packet, uint16_t size)
+{
+    (void)channel; (void)packet; (void)size;
+    if (packet_type == HCI_EVENT_PACKET)
+    {
+        last_hci_event_ms_ = board_api::ms_since_boot();
+        wd_requeued_ = false;
+    }
+}
+
+static void watchdog_tick()
+{
+    const uint32_t now = board_api::ms_since_boot();
+    if (!wd_registered_)
+    {
+        wd_registered_ = true;
+        hci_event_reg_.callback = &hci_event_cb;
+        hci_add_event_handler(&hci_event_reg_);
+        last_hci_event_ms_ = now;
+    }
+
+    if (!any_connected())
+    {
+        last_hci_event_ms_ = now;
+        last_wd_poll_ms_ = now;
+        wd_requeued_ = false;
+        return;
+    }
+
+    if (now - last_wd_poll_ms_ >= WATCHDOG_POLL_MS)
+    {
+        last_wd_poll_ms_ = now;
+        if (hci_can_send_command_packet_now())
+        {
+            hci_send_cmd(&hci_read_local_version_information);
+        }
+    }
+
+    const uint32_t silent = now - last_hci_event_ms_;
+    if (silent > WATCHDOG_RESET_MS)
+    {
+        OGXM_LOG("BT watchdog: dongle silent, resetting HCI\n");
+        last_hci_event_ms_ = now;
+        wd_requeued_ = false;
+        hci_power_control(HCI_POWER_OFF);
+        hci_power_control(HCI_POWER_ON);
+    }
+    else if (silent > WATCHDOG_REQUEUE_MS && !wd_requeued_)
+    {
+        OGXM_LOG("BT watchdog: dongle silent, re-queueing USB transfers\n");
+        wd_requeued_ = true;
+        tuh_btd_rx_restart();
+    }
+}
+
 static bool all_slots_connected()
 {
     for (auto& device : bt_devices_)
@@ -246,6 +321,7 @@ static void check_led_cb(btstack_timer_source *ts)
         set_pairing(false);
     }
 
+    watchdog_tick();
     show_status();
 
     btstack_run_loop_set_timer(ts, STATUS_TICK_MS);
@@ -286,14 +362,13 @@ static void init_complete_cb(void) {
 static uni_error_t device_discovered_cb(bd_addr_t addr, const char* name, uint16_t cod, uint8_t rssi) {
     if (!((cod & UNI_BT_COD_MINOR_MASK) & UNI_BT_COD_MINOR_GAMEPAD)) {
         return UNI_ERROR_IGNORE_DEVICE;
+    }
 #if defined(CONFIG_OGXM_BT_DONGLE)
     // Outside pairing mode only reconnect to controllers that were paired before
     if (!pairing_active_ && !is_bonded(addr)) {
         return UNI_ERROR_IGNORE_DEVICE;
     }
 #endif
-
-    }
     return UNI_ERROR_SUCCESS;
 }
 
