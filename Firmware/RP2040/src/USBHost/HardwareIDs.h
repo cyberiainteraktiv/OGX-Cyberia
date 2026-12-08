@@ -51,6 +51,7 @@ static const HardwareID PSCLASSIC_IDS[] =
 static const HardwareID SWITCH_PRO_IDS[] =
 {
     {0x057E, 0x2009}, // Switch Pro
+    {0x057E, 0x0330} // Wii U Pro
     // {0x20D6, 0xA711}, // OpenSteamController, emulated pro controller
 };
 
@@ -62,10 +63,11 @@ static const HardwareID SWITCH_WIRED_IDS[] =
     {0x0F0D, 0x00C1}, // Hori Pokken Horipad
 };
 
-static const HardwareID N64_IDS[] =
-{
-    {0x0079, 0x0006} // Retrolink N64 USB gamepad
-};
+// N64 is disabled in this build due to a device conflict ID with DDR pads!
+//static const HardwareID N64_IDS[] =
+//{
+//    {0x0079, 0x0006} // Retrolink N64 USB gamepad
+//};
 
 static const HardwareID ROCKBAND_GUITAR_IDS[] =
 {
@@ -83,6 +85,11 @@ static const HardwareID ROCKBAND_KEYBOARD_IDS[] =
 {
     {0x1BAD, 0x3330}, // Harmonix Rock Band 3 keyboard (Wii)
     {0x12BA, 0x2330}, // Harmonix Rock Band 3 keyboard (PS3)
+};
+
+static const HardwareID DDR_IDS[] =
+{
+    {0x0079, 0x0006} // Retrolink N64 USB gamepad
 };
 
 struct HostTypeMap
@@ -105,6 +112,7 @@ static const HostTypeMap HOST_TYPE_MAP[] =
     { ROCKBAND_GUITAR_IDS, sizeof(ROCKBAND_GUITAR_IDS) / sizeof(HardwareID), HostDriverType::ROCKBAND_GUITAR },
     { GUITAR_HERO_GUITAR_IDS, sizeof(GUITAR_HERO_GUITAR_IDS) / sizeof(HardwareID), HostDriverType::GUITAR_HERO_GUITAR },
     { ROCKBAND_KEYBOARD_IDS, sizeof(ROCKBAND_KEYBOARD_IDS) / sizeof(HardwareID), HostDriverType::ROCKBAND_KEYBOARD },
+    { DDR_IDS, sizeof(DDR_IDS) / sizeof(HardwareID), HostDriverType::DDR },
 };
 
 #endif // _HW_ID_H_
