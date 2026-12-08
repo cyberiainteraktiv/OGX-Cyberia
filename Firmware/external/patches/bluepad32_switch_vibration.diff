@@ -1,5 +1,18 @@
+diff --git a/src/components/bluepad32/include/parser/uni_hid_parser_switch.h b/src/components/bluepad32/include/parser/uni_hid_parser_switch.h
+index 2117328..0aa0425 100644
+--- a/src/components/bluepad32/include/parser/uni_hid_parser_switch.h
++++ b/src/components/bluepad32/include/parser/uni_hid_parser_switch.h
+@@ -20,6 +20,8 @@ void uni_hid_parser_switch_play_dual_rumble(struct uni_hid_device_s* d,
+                                             uint16_t duration_ms,
+                                             uint8_t weak_magnitude,
+                                             uint8_t strong_magnitude);
++// Sends a neutral rumble report as a heartbeat, like a real console does. No-op while rumble is playing.
++void uni_hid_parser_switch_keepalive(struct uni_hid_device_s* d);
+ bool uni_hid_parser_switch_does_name_match(struct uni_hid_device_s* d, const char* name);
+ void uni_hid_parser_switch_device_dump(struct uni_hid_device_s* d);
+ 
 diff --git a/src/components/bluepad32/parser/uni_hid_parser_switch.c b/src/components/bluepad32/parser/uni_hid_parser_switch.c
-index d4afdef..a155929 100644
+index d4afdef..54ce9bf 100644
 --- a/src/components/bluepad32/parser/uni_hid_parser_switch.c
 +++ b/src/components/bluepad32/parser/uni_hid_parser_switch.c
 @@ -69,6 +69,7 @@ enum switch_state {
@@ -79,7 +92,29 @@ index d4afdef..a155929 100644
  static void switch_encode_rumble(uint8_t* data, uint16_t freq_low, uint16_t freq_high, uint16_t amp) {
      struct switch_rumble_freq_data freq_data_low;
      struct switch_rumble_freq_data freq_data_high;
-@@ -1321,8 +1349,10 @@ static void switch_play_dual_rumble_now(uni_hid_device_t* d,
+@@ -1208,6 +1236,21 @@ void uni_hid_parser_switch_play_dual_rumble(struct uni_hid_device_s* d,
+     }
+ }
+ 
++void uni_hid_parser_switch_keepalive(struct uni_hid_device_s* d) {
++    if (d == NULL)
++        return;
++    switch_instance_t* ins = get_switch_instance(d);
++    if (ins->state < STATE_READY || ins->rumble_state != SWITCH_STATE_RUMBLE_DISABLED)
++        return;
++
++    struct switch_subcmd_request req = {0};
++    req.report_id = OUTPUT_RUMBLE_ONLY;
++    uint8_t rumble_default[4] = {0x00, 0x01, 0x40, 0x40};
++    memcpy(req.rumble_left, rumble_default, sizeof(req.rumble_left));
++    memcpy(req.rumble_right, rumble_default, sizeof(req.rumble_left));
++    send_subcmd(d, &req, sizeof(req) - 1);
++}
++
+ bool uni_hid_parser_switch_does_name_match(struct uni_hid_device_s* d, const char* name) {
+     struct device_s {
+         const char* name;
+@@ -1321,8 +1364,10 @@ static void switch_play_dual_rumble_now(uni_hid_device_t* d,
      struct switch_subcmd_request req = {
          .report_id = OUTPUT_RUMBLE_ONLY,
      };
