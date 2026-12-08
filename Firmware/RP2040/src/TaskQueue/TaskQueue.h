@@ -48,7 +48,7 @@ public:
         }
     };
 
-#if (OGXM_BOARD != PI_PICOW) //BTstack uses core1
+#if (OGXM_BOARD != PI_PICOW) || defined(CONFIG_EN_USB_HOST) // Pico W: BTstack owns core1 unless a USB host is built in
     struct Core1
     {
         static inline uint32_t get_new_task_id()
@@ -80,7 +80,7 @@ public:
             get_core1().resume_delayed();
         }
     }; // Core1
-#endif // OGXM_BOARD != PI_PICOW
+#endif // Core1
 
     static void suspend_delayed_tasks();
     static void resume_delayed_tasks();
