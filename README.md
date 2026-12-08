@@ -80,6 +80,7 @@ Note: There are some third party controllers that can change their VID/PID, thes
 
 ### Wireless Bluetooth controllers (Pico 1/2 W, ESP32, Bluetooth dongle)
 **Dongle pairing:** To pair a controller to your external Bluetooth dongle, press "BOOTSEL" on your device and the pairing button on your controller. After that, your controller will be remembered.
+
 **Note:** Bluetooth functionality is in early testing, some may have quirks.
 - Xbox Series, One, and Elite 2
 - Dualshock 3
