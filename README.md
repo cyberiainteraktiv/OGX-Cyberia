@@ -58,6 +58,7 @@ After a new mode is stored, the RP2040 will reset itself so you don't need to un
 - Original Xbox Duke and S
 - Xbox 360, One, Series, and Elite
 - Rock Band 360 / PS3 / Wii controllers
+- Namco GunCon 2 (and potentially clones)
 - Dualshock 3 (PS3)
 - Dualshock 4 (PS4)
 - Dualsense (PS5)
