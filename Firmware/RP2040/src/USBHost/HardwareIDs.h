@@ -137,8 +137,8 @@ static const HostTypeMap HOST_TYPE_MAP[] =
     { GUITAR_HERO_GUITAR_IDS, sizeof(GUITAR_HERO_GUITAR_IDS) / sizeof(HardwareID), HostDriverType::GUITAR_HERO_GUITAR },
     { ROCKBAND_KEYBOARD_IDS, sizeof(ROCKBAND_KEYBOARD_IDS) / sizeof(HardwareID), HostDriverType::ROCKBAND_KEYBOARD },
     { DDR_IDS, sizeof(DDR_IDS) / sizeof(HardwareID), HostDriverType::DDR },
-    { GUNCON2_IDS, sizeof(GUNCON2_IDS) / sizeof(HardwareID), HostDriverType::GunCon2 },
-//    { LIGHTGUN_IDS, sizeof(LIGHTGUN_IDS) / sizeof(HardwareID), HostDriverType::Lightgun },
+    { GUNCON2_IDS, sizeof(GUNCON2_IDS) / sizeof(HardwareID), HostDriverType::GUNCON2 },
+//    { LIGHTGUN_IDS, sizeof(LIGHTGUN_IDS) / sizeof(HardwareID), HostDriverType::LIGHTGUN },
 };
 
 #endif // _HW_ID_H_
