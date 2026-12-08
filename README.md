@@ -29,11 +29,9 @@ By default the OGX-Mini will emulate an OG Xbox controller, you must hold a butt
 Start = Plus (Switch) = Options (Dualsense/DS4)
 
 - XInput / Xbox 360
-    - Start + Dpad Up
-- Rock Band Guitar (Xbox 360)
-    - Start + A + Dpad Up
-- Rock Band Keyboard (Xbox 360)
-    - Start + Y + Dpad Up 
+    - Standard - Start + Dpad Up
+    - Rock Band Guitar - Start + A + Dpad Up
+    - Rock Band Keyboard - Start + Y + Dpad Up 
 - Original Xbox
     - Start + Dpad Right
 - Original Xbox Lightgun
