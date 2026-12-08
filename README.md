@@ -1,7 +1,7 @@
-# OGX-CE - CYBERIA:EDITION
+# OGX-CYBERIA:EDITION
 OGX-Mini build that incorporates the following changes:
-- [x] Xbox 360 wireless controller vibration fix 
-- [x] 8BitDo controller heartbeat fix
+- [x] Xbox 360 wireless controller vibration + LED fix
+- [x] 8BitDo (and similar) controller heartbeat fix
 - [ ] XSM3 authentication
 - [ ] CSR 4.0 BT dongle host driver for wireless support across all(?) boards
 - [ ] PS3/Wii + Xbox 360 Rock Band controller + emulation support
