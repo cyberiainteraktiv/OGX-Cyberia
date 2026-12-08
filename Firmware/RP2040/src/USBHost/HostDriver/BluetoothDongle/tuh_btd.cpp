@@ -30,6 +30,8 @@ struct Dongle
     uint16_t cmd_len{0};
     uint16_t evt_len{0};            //bytes assembled so far
     uint16_t acl_len{0};
+    uint8_t  halt_ep{0};            //IN endpoint waiting for CLEAR_FEATURE(ENDPOINT_HALT)
+    bool     halt_submitted{false};
 };
 
 Dongle dongle_;
@@ -42,6 +44,7 @@ CFG_TUH_MEM_SECTION CFG_TUH_MEM_ALIGN uint8_t acl_pkt_[MAX_PKT];
 CFG_TUH_MEM_SECTION CFG_TUH_MEM_ALIGN uint8_t cmd_buf_[TUH_BTD_CMD_MAX];
 CFG_TUH_MEM_SECTION CFG_TUH_MEM_ALIGN uint8_t acl_out_buf_[TUH_BTD_ACL_MAX];
 CFG_TUH_MEM_SECTION CFG_TUH_MEM_ALIGN tusb_control_request_t cmd_req_;
+CFG_TUH_MEM_SECTION CFG_TUH_MEM_ALIGN tusb_control_request_t halt_req_;
 
 //Reassembly buffers; packets are handed to BTstack with PRE_BUFFER spare bytes in front
 uint8_t evt_asm_[TUH_BTD_PRE_BUFFER + TUH_BTD_EVT_MAX];
@@ -59,9 +62,31 @@ bool submit_in(uint8_t ep, uint8_t* buf, uint16_t size)
     return true;
 }
 
+void halt_complete_cb(tuh_xfer_t* xfer);
+
+//A stalled IN endpoint keeps failing until the halt feature is cleared; without this
+//the pipe stays dead and the host never sees the dongle's events again.
+bool submit_clear_halt()
+{
+    Dongle& d = dongle_;
+    halt_req_ = {};
+    halt_req_.bmRequestType = 0x02;     //host to device, standard, endpoint
+    halt_req_.bRequest = 0x01;          //CLEAR_FEATURE
+    halt_req_.wValue = 0;               //ENDPOINT_HALT
+    halt_req_.wIndex = tu_htole16(d.halt_ep);
+
+    tuh_xfer_t xfer = {};
+    xfer.daddr = d.dev_addr;
+    xfer.ep_addr = 0;
+    xfer.setup = &halt_req_;
+    xfer.buffer = nullptr;
+    xfer.complete_cb = halt_complete_cb;
+    return tuh_control_xfer(&xfer);
+}
+
 void start_rx()
 {
-    if (!dongle_.mounted || !dongle_.rx_enabled) {
+    if (!dongle_.mounted || !dongle_.rx_enabled || dongle_.halt_ep != 0) {
         return;
     }
     if (!dongle_.evt_queued) {
@@ -132,6 +157,14 @@ void rx_acl(const uint8_t* data, uint32_t n)
     if (n < d.acl_in_size) {
         d.acl_len = 0;
     }
+}
+
+void halt_complete_cb(tuh_xfer_t* xfer)
+{
+    (void)xfer;
+    dongle_.halt_ep = 0;
+    dongle_.halt_submitted = false;
+    start_rx();
 }
 
 void cmd_complete_cb(tuh_xfer_t* xfer)
@@ -249,12 +282,18 @@ bool xfer_cb(uint8_t dev_addr, uint8_t ep_addr, xfer_result_t result, uint32_t x
         d.evt_queued = false;
         if (result == XFER_RESULT_SUCCESS) {
             rx_event(evt_pkt_, xferred_bytes);
+        } else if (result == XFER_RESULT_STALLED && d.halt_ep == 0) {
+            d.halt_ep = ep_addr;
+            d.halt_submitted = submit_clear_halt();
         }
         start_rx();
     } else if (ep_addr == d.ep_acl_in) {
         d.acl_queued = false;
         if (result == XFER_RESULT_SUCCESS) {
             rx_acl(acl_pkt_, xferred_bytes);
+        } else if (result == XFER_RESULT_STALLED && d.halt_ep == 0) {
+            d.halt_ep = ep_addr;
+            d.halt_submitted = submit_clear_halt();
         }
         start_rx();
     } else if (ep_addr == d.ep_acl_out) {
@@ -338,8 +377,26 @@ void tuh_btd_rx_enable(bool enable)
     if (enable) {
         dongle_.evt_len = 0;
         dongle_.acl_len = 0;
-        start_rx();
+        tuh_btd_rx_restart();
     }
+}
+
+void tuh_btd_rx_restart(void)
+{
+    Dongle& d = dongle_;
+    if (!d.mounted) {
+        return;
+    }
+    //Drop whatever may be stuck in the pipes and queue fresh transfers
+    tuh_edpt_abort_xfer(d.dev_addr, d.ep_evt);
+    tuh_edpt_abort_xfer(d.dev_addr, d.ep_acl_in);
+    d.evt_queued = false;
+    d.acl_queued = false;
+    d.evt_len = 0;
+    d.acl_len = 0;
+    d.halt_ep = 0;
+    d.halt_submitted = false;
+    start_rx();
 }
 
 bool tuh_btd_can_send_cmd(void)
@@ -391,6 +448,9 @@ void tuh_btd_task(void)
     Dongle& d = dongle_;
     if (d.mounted && d.cmd_busy && !d.cmd_submitted) {
         d.cmd_submitted = submit_cmd();
+    }
+    if (d.mounted && d.halt_ep != 0 && !d.halt_submitted) {
+        d.halt_submitted = submit_clear_halt();
     }
     if (d.mounted && d.rx_enabled && (!d.evt_queued || !d.acl_queued)) {
         start_rx();
