@@ -7,6 +7,7 @@ Firmware for the RP2040, capable of emulating gamepads for several game consoles
 ## New Features
 - [x] Xbox 360 wireless controller vibration + LED fix
 - [x] 8BitDo (and similar) controller heartbeat fix
+- [x] IGR for OG Xbox via Guide/Home button (tapping Home acts as a secondary Start button, holding for 3s restarts the console)
 - [x] XSM3 authentication
 - [x] Generic Bluetooth dongle host driver for wireless support on USB-compatible boards (tested on RP2350-USB-A with a generic CSR 4.0 BT dongle)
 - [x] PS3/Wii + Xbox 360 Rock Band controller + emulation support
