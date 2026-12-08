@@ -1,5 +1,9 @@
 # OGX-CYBERIA:EDITION
-OGX-Mini build that incorporates the following changes:
+
+Firmware for the RP2040, capable of emulating gamepads for several game consoles. The firmware comes in many flavors, supported on the [Adafruit Feather USB Host board](https://www.adafruit.com/product/5723), Pi Pico, Pi Pico 2, Pi Pico W, Pi Pico 2 W, Waveshare RP2040-Zero, Pico/ESP32 hybrid, and a 4-Channel RP2040-Zero setup.
+
+[**Visit the web app here**](https://wiredopposite.github.io/OGX-Mini-WebApp/) to change your mappings and deadzone settings. To pair the OGX-Mini with the web app via USB, plug your controller in, then connect it to your PC, hold **Start + Left Bumper + Right Bumper** to enter web app mode. Click "Connect via USB" in the web app and select the OGX-Mini. You can also pair via Bluetooth, no extra steps are needed in that case. 
+
 ## New Features
 - [x] Xbox 360 wireless controller vibration + LED fix
 - [x] 8BitDo (and similar) controller heartbeat fix
@@ -11,18 +15,11 @@ OGX-Mini build that incorporates the following changes:
 - [ ] Two new original Xbox-specific modes: "DDR" for emulating an official DDR gamepad, and "Lightgun", for emulating an official lightgun with a mouse or Namco GunCon 2 (requires a removed R13 resistor on RP2350-USB-A boards).
 - [ ] Novation Launchpad support as an input device, allowing you to use your Launchpad as a fully customizable controller, great for fighting games or accessibility-related mappings.
 
-# OGX-Mini
-![OGX-Mini Boards](images/OGX-Mini-github.jpg "OGX-Mini Boards")
-
-Firmware for the RP2040, capable of emulating gamepads for several game consoles. The firmware comes in many flavors, supported on the [Adafruit Feather USB Host board](https://www.adafruit.com/product/5723), Pi Pico, Pi Pico 2, Pi Pico W, Pi Pico 2 W, Waveshare RP2040-Zero, Pico/ESP32 hybrid, and a 4-Channel RP2040-Zero setup.
-
-[**Visit the web app here**](https://wiredopposite.github.io/OGX-Mini-WebApp/) to change your mappings and deadzone settings. To pair the OGX-Mini with the web app via USB, plug your controller in, then connect it to your PC, hold **Start + Left Bumper + Right Bumper** to enter web app mode. Click "Connect via USB" in the web app and select the OGX-Mini. You can also pair via Bluetooth, no extra steps are needed in that case. 
-
 ## Supported platforms
 - Original Xbox
 - Playstation 3
 - Nintendo Switch (docked)
-- XInput (use [**UsbdSecPatch**](https://github.com/InvoxiPlayGames/UsbdSecPatch) for Xbox 360, or select the patch in J-Runner while flashing your NAND)
+- XInput
 - Playstation Classic
 - DInput
 
@@ -31,10 +28,16 @@ By default the OGX-Mini will emulate an OG Xbox controller, you must hold a butt
 
 Start = Plus (Switch) = Options (Dualsense/DS4)
 
-- XInput
-    - Start + Dpad Up 
+- XInput / Xbox 360
+    - Start + Dpad Up
+- Rock Band Guitar (Xbox 360)
+    - Start + A + Up
+- Rock Band Keyboard (Xbox 360)
+    - Start + Y + Up 
 - Original Xbox
     - Start + Dpad Right
+- Original Xbox Lightgun
+    - Start + Dpad Right + Y
 - Original Xbox Steel Battalion
     - Start + Dpad Right + Right Bumper
 - Original Xbox DVD Remote
@@ -106,7 +109,6 @@ Please visit [**this page**](https://bluepad32.readthedocs.io/en/latest/supporte
 - Wired Xbox One chatpad support
 - Switch (as input) rumble support
 - OG Xbox communicator support (in some form)
-- Generic bluetooth dongle support
 - Button macros
 - Rumble settings (intensity, enabled/disable, etc.)
 
