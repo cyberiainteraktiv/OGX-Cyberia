@@ -5,10 +5,9 @@ Firmware for the RP2040, capable of emulating gamepads for several game consoles
 [**Visit the web app here**](https://wiredopposite.github.io/OGX-Mini-WebApp/) to change your mappings and deadzone settings. To pair the OGX-Mini with the web app via USB, plug your controller in, then connect it to your PC, hold **Start + Left Bumper + Right Bumper** to enter web app mode. Click "Connect via USB" in the web app and select the OGX-Mini. You can also pair via Bluetooth, no extra steps are needed in that case. 
 
 ## New Features
-- [x] Xbox 360 wireless controller vibration + LED fix
+- [x] Xbox 360 fixes (wireless controller vibration/LED + XSM3 authentication)
 - [x] 8BitDo (and similar) controller heartbeat fix
 - [x] IGR for OG Xbox via Guide/Home button (tapping Home acts as a secondary Start button, holding for 3s restarts the console)
-- [x] XSM3 authentication
 - [x] Generic Bluetooth dongle host driver for wireless support on USB-compatible boards (tested on RP2350-USB-A with a generic CSR 4.0 BT dongle)
 - [x] PS3/Wii + Xbox 360 Rock Band controller + emulation support
 ## Planned
