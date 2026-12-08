@@ -39,6 +39,8 @@ static constexpr uint32_t FEEDBACK_TIME_MS = 250;      // refresh interval for m
 static constexpr uint32_t FEEDBACK_TICK_MS = 50;        // timer resolution
 static constexpr uint32_t SWITCH_FEEDBACK_TIME_MS = 100;    // Switch pads need frequent rumble refreshes
 static uint32_t last_feedback_ms_[MAX_GAMEPADS]{};
+static uint32_t last_keepalive_ms_[MAX_GAMEPADS]{};
+static constexpr uint32_t SWITCH_KEEPALIVE_MS = 1000;   // idle heartbeat so Switch pads don't time out
 static constexpr uint32_t LED_CHECK_TIME_MS = 500;
 
 struct BTDevice {
@@ -133,6 +135,12 @@ static void send_feedback_cb(btstack_timer_source *ts)
                                 bp_device->controller_type == CONTROLLER_TYPE_SwitchJoyConLeft);
         const uint32_t interval = is_switch ? SWITCH_FEEDBACK_TIME_MS : FEEDBACK_TIME_MS;
         const uint32_t now = board_api::ms_since_boot();
+        if (is_switch && now - last_keepalive_ms_[i] >= SWITCH_KEEPALIVE_MS &&
+            now - last_feedback_ms_[i] >= SWITCH_KEEPALIVE_MS)
+        {
+            last_keepalive_ms_[i] = now;
+            uni_hid_parser_switch_keepalive(bp_device);
+        }
         if (now - last_feedback_ms_[i] < interval)
         {
             continue;
