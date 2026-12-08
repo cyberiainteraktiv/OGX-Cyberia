@@ -23,9 +23,9 @@ enum class HostDriverType
     GUNCON2,
     ROCKBAND_GUITAR,
     GUITAR_HERO_GUITAR,
-    ROCKBAND_KEYBOARD,
+    ROCKBAND_KEYBOARD
 //    LIGHTGUNS,
-    DDR
+//    DDR
 };
 
 #endif // HOST_DRIVER_TYPES_H
