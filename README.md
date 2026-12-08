@@ -57,15 +57,17 @@ After a new mode is stored, the RP2040 will reset itself so you don't need to un
 ### Wired controllers
 - Original Xbox Duke and S
 - Xbox 360, One, Series, and Elite
+- Rock Band 360 / PS3 / Wii controllers
 - Dualshock 3 (PS3)
 - Dualshock 4 (PS4)
 - Dualsense (PS5)
 - Nintendo Switch Pro
 - Nintendo Switch wired
-- Nintendo 64 Generic USB
+- Nintendo 64 Generic USB (temporarily disabled)
 - Playstation Classic
 - Generic DInput
-- Generic HID (mappings may need to be editted in the web app)
+- Generic DDR
+- Generic HID (mappings may need to be edited in the web app)
 
 Note: There are some third party controllers that can change their VID/PID, these might not work correctly.
 
