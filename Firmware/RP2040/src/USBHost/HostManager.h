@@ -27,6 +27,7 @@
 #include "USBHost/HostDriver/HIDGeneric/HIDGeneric.h"
 #include "USBHost/HostDriver/GunCon2/GunCon2.h"
 #include "USBHost/HostDriver/RockBand/RockBand.h"
+#include "USBHost/HostDriver/DDR/DDR.h"
 
 #define MAX_INTERFACES MAX_GAMEPADS //This may change if support is added for audio or other chatpads beside 360 wireless
 
@@ -121,6 +122,9 @@ public:
 				break;
 			case HostDriverType::ROCKBAND_KEYBOARD:
 				interface.driver = std::make_unique<RockBandHost>(gp_idx, RockBandHost::Variant::KEYBOARD);
+				break;
+			case HostDriverType::DDR:
+				interface.driver = std::make_unique<DDRHost>(gp_idx);
 				break;
 			default:
 				if (is_hid_gamepad(report_desc, desc_len))
