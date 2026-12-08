@@ -58,6 +58,7 @@ jobs:
                 -DCMAKE_BUILD_TYPE=Release \
                 -DOGXM_BOARD=${{ matrix.board }} \
                 -DMAX_GAMEPADS=1 \
+                -DOGXM_BT_DONGLE=ON \
                 ../Firmware/RP2040
           cmake --build .
 
