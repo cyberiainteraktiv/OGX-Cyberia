@@ -31,9 +31,9 @@ Start = Plus (Switch) = Options (Dualsense/DS4)
 - XInput / Xbox 360
     - Start + Dpad Up
 - Rock Band Guitar (Xbox 360)
-    - Start + A + Up
+    - Start + A + Dpad Up
 - Rock Band Keyboard (Xbox 360)
-    - Start + Y + Up 
+    - Start + Y + Dpad Up 
 - Original Xbox
     - Start + Dpad Right
 - Original Xbox Lightgun
