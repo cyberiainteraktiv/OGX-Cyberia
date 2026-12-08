@@ -73,11 +73,13 @@ After a new mode is stored, the RP2040 will reset itself so you don't need to un
 Note: There are some third party controllers that can change their VID/PID, these might not work correctly.
 
 ### Wireless adapters
+- Generic Bluetooth dongles (tested with a generic CSR 4.0 dongle)
 - Xbox 360 PC adapter (Microsoft or clones)
 - 8Bitdo v1 and v2 Bluetooth adapters (set to XInput mode)
 - Most wireless adapters that present themselves as Switch/XInput/PlayStation controllers should work
 
-### Wireless Bluetooth controllers (Pico W & ESP32)
+### Wireless Bluetooth controllers (Pico 1/2 W, ESP32, Bluetooth dongle)
+**Dongle pairing:** To pair a controller to your external Bluetooth dongle, press "BOOTSEL" on your device and the pairing button on your controller. After that, your controller will be remembered.
 **Note:** Bluetooth functionality is in early testing, some may have quirks.
 - Xbox Series, One, and Elite 2
 - Dualshock 3
