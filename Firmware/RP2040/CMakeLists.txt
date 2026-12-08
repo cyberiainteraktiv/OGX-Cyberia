@@ -68,8 +68,8 @@ set(SOURCES_BOARD
     ${SRC}/USBDevice/DeviceDriver/PSClassic/PSClassic.cpp
     ${SRC}/USBDevice/DeviceDriver/PS3/PS3.cpp
     ${SRC}/USBDevice/DeviceDriver/Switch/Switch.cpp
-    ${SRC}/USBDevice/DeviceDriver/WiiU/WiiU.cpp
-    ${SRC}/USBDevice/DeviceDriver/Wii/Wii.cpp
+#    ${SRC}/USBDevice/DeviceDriver/WiiU/WiiU.cpp
+#    ${SRC}/USBDevice/DeviceDriver/Wii/Wii.cpp
     ${SRC}/USBDevice/DeviceDriver/XInput/XInput.cpp
     ${SRC}/USBDevice/DeviceDriver/XboxOG/XboxOG_GP.cpp
     ${SRC}/USBDevice/DeviceDriver/XboxOG/XboxOG_SB.cpp
