@@ -13,6 +13,7 @@
 #include "Bluetooth/bootsel_button.h"
 #endif
 #include "uni.h"
+#include "parser/uni_hid_parser_ds5.h"
 
 #include "sdkconfig.h"
 #include "Bluepad32/Bluepad32.h"
@@ -44,6 +45,10 @@ btstack_timer_source_t led_timer_;
 bool led_timer_set_{false};
 bool feedback_timer_set_{false};
 
+// PS5: touchpad click toggles adaptive triggers (per-controller state)
+static bool adaptive_trigger_enabled_[MAX_GAMEPADS]{false};
+static bool prev_touchpad_clicked_[MAX_GAMEPADS]{false};
+
 bool any_connected()
 {
     for (auto& device : bt_devices_)
@@ -54,6 +59,15 @@ bool any_connected()
         }
     }
     return false;
+}
+
+bool is_wii_controller_connected(uint8_t idx)
+{
+    if (idx >= MAX_GAMEPADS) {
+        return false;
+    }
+    uni_hid_device_t* bp_device = uni_hid_device_get_instance_for_idx(idx);
+    return (bp_device != nullptr && bp_device->controller_type == CONTROLLER_TYPE_WiiController);
 }
 
 //This solves a function pointer/crash issue with bluepad32
@@ -303,6 +317,7 @@ static void device_disconnected_cb(uni_hid_device_t* device) {
 #if defined(CONFIG_OGXM_BT_DONGLE)
     update_scanning();
 #endif
+    prev_touchpad_clicked_[idx] = false;
     bt_devices_[idx].gamepad->reset_pad_in();
 
 #if !defined(CONFIG_OGXM_BT_DONGLE)
@@ -341,6 +356,14 @@ static uni_error_t device_ready_cb(uni_hid_device_t* device) {
     update_scanning();
 #endif
 
+    // PS5: start with adaptive triggers off; touchpad click toggles them.
+    if (device->controller_type == CONTROLLER_TYPE_PS5Controller) {
+        adaptive_trigger_enabled_[idx] = false;
+        ds5_adaptive_trigger_effect_t off = ds5_new_adaptive_trigger_effect_off();
+        ds5_set_adaptive_trigger_effect(device, UNI_ADAPTIVE_TRIGGER_TYPE_LEFT, &off);
+        ds5_set_adaptive_trigger_effect(device, UNI_ADAPTIVE_TRIGGER_TYPE_RIGHT, &off);
+    }
+
 #if !defined(CONFIG_OGXM_BT_DONGLE)
     if (led_timer_set_) {
         led_timer_set_ = false;
@@ -371,6 +394,27 @@ static void controller_data_cb(uni_hid_device_t* device, uni_controller_t* contr
 
     uni_gamepad_t *uni_gp = &controller->gamepad;
     int idx = uni_hid_device_get_idx_for_instance(device);
+    if (idx < 0 || idx >= static_cast<int>(MAX_GAMEPADS)) {
+        return;
+    }
+
+    // PS5: capture/mute button toggles adaptive triggers (touchpad click is not in Bluepad32 misc_buttons)
+    if (device->controller_type == CONTROLLER_TYPE_PS5Controller) {
+        bool touchpad_clicked = (uni_gp->misc_buttons & MISC_BUTTON_CAPTURE) != 0;
+        if (touchpad_clicked && !prev_touchpad_clicked_[idx]) {
+            adaptive_trigger_enabled_[idx] = !adaptive_trigger_enabled_[idx];
+            if (adaptive_trigger_enabled_[idx]) {
+                ds5_adaptive_trigger_effect_t on = ds5_new_adaptive_trigger_effect_feedback(5, 4);
+                ds5_set_adaptive_trigger_effect(device, UNI_ADAPTIVE_TRIGGER_TYPE_LEFT, &on);
+                ds5_set_adaptive_trigger_effect(device, UNI_ADAPTIVE_TRIGGER_TYPE_RIGHT, &on);
+            } else {
+                ds5_adaptive_trigger_effect_t off = ds5_new_adaptive_trigger_effect_off();
+                ds5_set_adaptive_trigger_effect(device, UNI_ADAPTIVE_TRIGGER_TYPE_LEFT, &off);
+                ds5_set_adaptive_trigger_effect(device, UNI_ADAPTIVE_TRIGGER_TYPE_RIGHT, &off);
+            }
+        }
+        prev_touchpad_clicked_[idx] = touchpad_clicked;
+    }
 
     Gamepad* gamepad = bt_devices_[idx].gamepad;
     Gamepad::PadIn gp_in;
@@ -411,14 +455,32 @@ static void controller_data_cb(uni_hid_device_t* device, uni_controller_t* contr
     if (uni_gp->buttons & BUTTON_Y) gp_in.buttons |= gamepad->MAP_BUTTON_Y;
     if (uni_gp->buttons & BUTTON_SHOULDER_L) gp_in.buttons |= gamepad->MAP_BUTTON_LB;
     if (uni_gp->buttons & BUTTON_SHOULDER_R) gp_in.buttons |= gamepad->MAP_BUTTON_RB;
-    if (uni_gp->buttons & BUTTON_THUMB_L)    gp_in.buttons |= gamepad->MAP_BUTTON_L3;  
-    if (uni_gp->buttons & BUTTON_THUMB_R)    gp_in.buttons |= gamepad->MAP_BUTTON_R3;
+    // Wii controllers report stick-click bits that are not real L3/R3 presses
+    if (!is_wii_controller_connected(idx)) {
+        if (uni_gp->buttons & BUTTON_THUMB_L)    gp_in.buttons |= gamepad->MAP_BUTTON_L3;
+        if (uni_gp->buttons & BUTTON_THUMB_R)    gp_in.buttons |= gamepad->MAP_BUTTON_R3;
+    }
     if (uni_gp->misc_buttons & MISC_BUTTON_BACK)    gp_in.buttons |= gamepad->MAP_BUTTON_BACK;
     if (uni_gp->misc_buttons & MISC_BUTTON_START)   gp_in.buttons |= gamepad->MAP_BUTTON_START;
     if (uni_gp->misc_buttons & MISC_BUTTON_SYSTEM)  gp_in.buttons |= gamepad->MAP_BUTTON_SYS;
 
-    gp_in.trigger_l = gamepad->scale_trigger_l<10>(static_cast<uint16_t>(uni_gp->brake));
-    gp_in.trigger_r = gamepad->scale_trigger_r<10>(static_cast<uint16_t>(uni_gp->throttle));
+    // Prefer analog triggers (brake / throttle) when present, but fall back to the digital trigger
+    // buttons (e.g. Wii U LT / RT) when the analog value is zero.
+    // Wii controllers: the Z button (shoulder) also reports brake/throttle, but should only map to
+    // LB/RB, so skip trigger mapping while a shoulder button is pressed on those.
+    const bool wii_shoulder_pressed = is_wii_controller_connected(idx) &&
+                                      ((uni_gp->buttons & BUTTON_SHOULDER_L) || (uni_gp->buttons & BUTTON_SHOULDER_R));
+    if (!wii_shoulder_pressed) {
+        gp_in.trigger_l = gamepad->scale_trigger_l<10>(static_cast<uint16_t>(uni_gp->brake));
+        gp_in.trigger_r = gamepad->scale_trigger_r<10>(static_cast<uint16_t>(uni_gp->throttle));
+
+        if (gp_in.trigger_l == 0 && (uni_gp->buttons & BUTTON_TRIGGER_L)) {
+            gp_in.trigger_l = 0xFF;
+        }
+        if (gp_in.trigger_r == 0 && (uni_gp->buttons & BUTTON_TRIGGER_R)) {
+            gp_in.trigger_r = 0xFF;
+        }
+    }
     
     std::tie(gp_in.joystick_lx, gp_in.joystick_ly) = gamepad->scale_joystick_l<10>(uni_gp->axis_x, uni_gp->axis_y);
     std::tie(gp_in.joystick_rx, gp_in.joystick_ry) = gamepad->scale_joystick_r<10>(uni_gp->axis_rx, uni_gp->axis_ry);
