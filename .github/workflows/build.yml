@@ -11,6 +11,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         board:
           - PI_PICO
@@ -28,6 +29,15 @@ jobs:
           #- EXTERNAL_4CH_I2C
         bt_dongle:
           - "ON"
+        exclude:
+          - board: PI_PICOW
+            bt_dongle: "ON"
+          - board: PI_PICO2W
+            bt_dongle: "ON"
+          - board: ESP32_BLUEPAD32_I2C
+            bt_dongle: "ON"
+          - board: ESP32_BLUERETRO_I2C
+            bt_dongle: "ON"
         include:
           - board: PI_PICOW
             bt_dongle: "OFF"
