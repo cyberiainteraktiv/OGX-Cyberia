@@ -107,7 +107,12 @@ static const HardwareID LIGHTGUN_IDS[] =
     {0x2341, 0x8043}, // Gun4IR
     {0x2341, 0x8044}, // Gun4IR
     {0x2341, 0x8045}, // Gun4IR
-
+    {0xF143, 0x1998}, // OpenFIRE
+    {0xF143, 0x1999}, // OpenFIRE
+    {0xD209, 0x1601}, // Aimtrak
+    {0xD209, 0x1602}, // Aimtrak
+    {0xD209, 0x1603}, // Aimtrak
+    {0xD209, 0x1604}, // Aimtrak
 };
 
 
