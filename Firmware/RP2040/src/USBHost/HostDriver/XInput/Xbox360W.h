@@ -23,6 +23,9 @@ public:
 
 private:
     uint32_t tid_chatpad_keepalive_{0};
+    uint32_t tid_led_{0};
+    uint8_t led_attempts_{0};
+    uint8_t led_sent_{0};
     XInput::InReportWireless prev_in_report_;
 };
 
