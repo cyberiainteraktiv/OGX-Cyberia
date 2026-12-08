@@ -2,6 +2,7 @@
 OGX-Mini build that incorporates the following changes:
 - [x] Xbox 360 wireless controller vibration fix 
 - [x] 8BitDo controller heartbeat fix
+- [x] XSM3 authentication
 - [ ] CSR 4.0 BT dongle host driver for wireless support across all(?) boards
 - [ ] PS3/Wii + Xbox 360 Rock Band controller + emulation support
 - [ ] Two new original Xbox-specific modes: "DDR" for emulating an official DDR gamepad, and "Lightgun", for emulating an official lightgun with a mouse or Namco GunCon 2 (requires a removed R13 resistor on RP2350-USB-A boards).
