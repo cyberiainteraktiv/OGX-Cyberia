@@ -41,6 +41,19 @@ static void bt_dongle_removed() {
     }
 }
 
+static void bt_dongle_failed() {
+    static bool handled = false;
+    if (handled) {
+        return;
+    }
+    handled = true;
+    OGXM_LOG("Bluetooth controller stopped responding, rebooting.\n");
+    TaskQueue::Core0::queue_task([]() {
+        board_api::usb::disconnect_all();
+        board_api::reboot();
+    });
+}
+
 static void bt_dongle_task() {
     btstack_dongle_task();
     if (!bt_started_ && btstack_dongle_present()) {
@@ -72,6 +85,7 @@ void core1_task() {
 #if defined(CONFIG_OGXM_BT_DONGLE)
     btstack_dongle_init();
     tuh_btd_set_mount_callbacks(nullptr, bt_dongle_removed);
+    btstack_dongle_set_failure_callback(bt_dongle_failed);
 #endif
 
     uint32_t tid_feedback = TaskQueue::Core1::get_new_task_id();
