@@ -13,6 +13,7 @@
 Xbox360WHost::~Xbox360WHost()
 {
     TaskQueue::Core1::cancel_delayed_task(tid_chatpad_keepalive_);
+    TaskQueue::Core1::cancel_delayed_task(tid_led_);
 }
 
 void Xbox360WHost::initialize(Gamepad& gamepad, uint8_t address, uint8_t instance, const uint8_t* report_desc, uint16_t desc_len)
@@ -91,25 +92,45 @@ bool Xbox360WHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t inst
 
 void Xbox360WHost::connect_cb(Gamepad& gamepad, uint8_t address, uint8_t instance)
 {
+    TaskQueue::Core1::cancel_delayed_task(tid_chatpad_keepalive_);
+    TaskQueue::Core1::cancel_delayed_task(tid_led_);
+
     tid_chatpad_keepalive_ = TaskQueue::Core1::get_new_task_id();
+    tid_led_ = TaskQueue::Core1::get_new_task_id();
+    led_attempts_ = 0;
+    led_sent_ = 0;
 
     //Might not be ready for leds yet, needs delay
-    TaskQueue::Core1::queue_delayed_task(TaskQueue::Core1::get_new_task_id(), 1000, false, 
+    TaskQueue::Core1::queue_delayed_task(tid_led_, 500, true,
     [address, instance, this]
     {
-        tuh_xinput::set_led(address, instance, idx_ + 1, false);
-        tuh_xinput::xbox360_chatpad_init(address, instance);
-        
-        TaskQueue::Core1::queue_delayed_task(tid_chatpad_keepalive_, tuh_xinput::KEEPALIVE_MS, true, 
-        [address, instance]
+        led_attempts_++;
+        if (tuh_xinput::set_led(address, instance, idx_ + 1, false))
         {
-            OGXM_LOG("XInput Chatpad Keepalive\r\n");
-            tuh_xinput::xbox360_chatpad_keepalive(address, instance);
-        });
+            led_sent_++;
+        }
+
+        if (led_sent_ >= 2)
+        {
+            tuh_xinput::xbox360_chatpad_init(address, instance);
+
+            TaskQueue::Core1::queue_delayed_task(tid_chatpad_keepalive_, tuh_xinput::KEEPALIVE_MS, true,
+            [address, instance]
+            {
+                OGXM_LOG("XInput Chatpad Keepalive\r\n");
+                tuh_xinput::xbox360_chatpad_keepalive(address, instance);
+            });
+        }
+
+        if (led_sent_ >= 2 || led_attempts_ >= 20)
+        {
+            TaskQueue::Core1::cancel_delayed_task(tid_led_);
+        }
     });
 }
 
 void Xbox360WHost::disconnect_cb(Gamepad& gamepad, uint8_t address, uint8_t instance)
 {
     TaskQueue::Core1::cancel_delayed_task(tid_chatpad_keepalive_);
+    TaskQueue::Core1::cancel_delayed_task(tid_led_);
 }
