@@ -63,11 +63,10 @@ static const HardwareID SWITCH_WIRED_IDS[] =
     {0x0F0D, 0x00C1}, // Hori Pokken Horipad
 };
 
-// N64 is disabled in this build due to a device conflict ID with DDR pads!
-//static const HardwareID N64_IDS[] =
-//{
-//    {0x0079, 0x0006} // Retrolink N64 USB gamepad
-//};
+static const HardwareID N64_IDS[] =
+{
+    {0x0079, 0x0006} // Retrolink N64 USB gamepad
+};
 
 static const HardwareID ROCKBAND_GUITAR_IDS[] =
 {
@@ -132,7 +131,7 @@ static const HostTypeMap HOST_TYPE_MAP[] =
     { SWITCH_WIRED_IDS, sizeof(SWITCH_WIRED_IDS) / sizeof(HardwareID), HostDriverType::SWITCH },
     { SWITCH_PRO_IDS, sizeof(SWITCH_PRO_IDS) / sizeof(HardwareID), HostDriverType::SWITCH_PRO },
     { PSCLASSIC_IDS, sizeof(PSCLASSIC_IDS) / sizeof(HardwareID), HostDriverType::PSCLASSIC },
-//    { N64_IDS, sizeof(N64_IDS) / sizeof(HardwareID), HostDriverType::N64 },
+    { N64_IDS, sizeof(N64_IDS) / sizeof(HardwareID), HostDriverType::N64 },
     { ROCKBAND_GUITAR_IDS, sizeof(ROCKBAND_GUITAR_IDS) / sizeof(HardwareID), HostDriverType::ROCKBAND_GUITAR },
     { GUITAR_HERO_GUITAR_IDS, sizeof(GUITAR_HERO_GUITAR_IDS) / sizeof(HardwareID), HostDriverType::GUITAR_HERO_GUITAR },
     { ROCKBAND_KEYBOARD_IDS, sizeof(ROCKBAND_KEYBOARD_IDS) / sizeof(HardwareID), HostDriverType::ROCKBAND_KEYBOARD },
