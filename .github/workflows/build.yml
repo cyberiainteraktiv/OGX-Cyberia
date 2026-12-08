@@ -39,6 +39,14 @@ jobs:
       - name: Get Pico SDK
         run: git clone --branch 2.1.0 --recurse-submodules https://github.com/raspberrypi/pico-sdk.git
 
+      - name: Patch pico-sdk pioasm for GCC 15
+        # pico-sdk 2.1.0's pioasm headers use uint8_t without <cstdint>, which fails to compile
+        # with the GCC 15 host compiler on current runners.
+        run: |
+          for f in pico-sdk/tools/pioasm/*.h; do
+            grep -q '<cstdint>' "$f" || sed -i '1i #include <cstdint>' "$f"
+          done
+
       - name: Create Build and Output Folders
         run: mkdir -p build output
 
