@@ -17,9 +17,10 @@ Firmware for the RP2040, capable of emulating gamepads for several game consoles
 
 ## Supported platforms
 - Original Xbox
+- Xbox 360 / XInput
 - Playstation 3
+- Playstation 2 (via PADEMU in Playstation 3 mode)
 - Nintendo Switch (docked)
-- XInput
 - Playstation Classic
 - DInput
 
@@ -28,7 +29,7 @@ By default the OGX-Mini will emulate an OG Xbox controller, you must hold a butt
 
 Start = Plus (Switch) = Options (Dualsense/DS4)
 
-- XInput / Xbox 360
+- Xbox 360 / XInput
     - Standard - Start + Dpad Up
     - Rock Band Guitar - Start + A + Dpad Up
     - Rock Band Keyboard - Start + Y + Dpad Up 
@@ -42,7 +43,7 @@ Start = Plus (Switch) = Options (Dualsense/DS4)
     - Start + Dpad Right + Left Bumper
 - Switch
     - Start + Dpad Down
-- PlayStation 3
+- PlayStation 3 (or modded Playstation 2 with PADEMU)
     - Start + Dpad Left
 - PlayStation Classic
     - Start + A (Cross for PlayStation and B for Switch gamepads)
