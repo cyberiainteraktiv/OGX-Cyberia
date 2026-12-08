@@ -92,6 +92,25 @@ static const HardwareID DDR_IDS[] =
     {0x0079, 0x0006} // Retrolink N64 USB gamepad
 };
 
+static const HardwareID GUNCON2_IDS[] =
+{
+    {0x0079, 0x0006} // Retrolink N64 USB gamepad
+};
+
+static const HardwareID LIGHTGUN_IDS[] =
+{
+    {0x16C0, 0x0F01}, // Sinden Lightgun
+    {0x16C0, 0x0F02}, // Sinden Lightgun
+    {0x16C0, 0x0F03}, // Sinden Lightgun
+    {0x16C0, 0x0F04}, // Sinden Lightgun
+    {0x2341, 0x8042}, // Gun4IR
+    {0x2341, 0x8043}, // Gun4IR
+    {0x2341, 0x8044}, // Gun4IR
+    {0x2341, 0x8045}, // Gun4IR
+
+};
+
+
 struct HostTypeMap
 {
     const HardwareID* ids;
@@ -113,6 +132,8 @@ static const HostTypeMap HOST_TYPE_MAP[] =
     { GUITAR_HERO_GUITAR_IDS, sizeof(GUITAR_HERO_GUITAR_IDS) / sizeof(HardwareID), HostDriverType::GUITAR_HERO_GUITAR },
     { ROCKBAND_KEYBOARD_IDS, sizeof(ROCKBAND_KEYBOARD_IDS) / sizeof(HardwareID), HostDriverType::ROCKBAND_KEYBOARD },
     { DDR_IDS, sizeof(DDR_IDS) / sizeof(HardwareID), HostDriverType::DDR },
+    { GUNCON2_IDS, sizeof(GUNCON2_IDS) / sizeof(HardwareID), HostDriverType::GunCon2 },
+    { LIGHTGUN_IDS, sizeof(LIGHTGUN_IDS) / sizeof(HardwareID), HostDriverType::Lightgun },
 };
 
 #endif // _HW_ID_H_
