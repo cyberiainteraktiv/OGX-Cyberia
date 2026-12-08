@@ -3,10 +3,11 @@ OGX-Mini build that incorporates the following changes:
 ## New Features
 - [x] Xbox 360 wireless controller vibration + LED fix
 - [x] 8BitDo (and similar) controller heartbeat fix
+- [x] XSM3 authentication
+- [x] CSR 4.0 BT dongle host driver for wireless support (tested on RP2350-USB-A)
+- [x] PS3/Wii + Xbox 360 Rock Band controller + emulation support
 ## Planned
-- [ ] XSM3 authentication
-- [ ] CSR 4.0 BT dongle host driver for wireless support (tested on RP2350-USB-A)
-- [ ] PS3/Wii + Xbox 360 Rock Band controller + emulation support
+- [ ] Communicator mode via TachiKom-A firmware
 - [ ] Two new original Xbox-specific modes: "DDR" for emulating an official DDR gamepad, and "Lightgun", for emulating an official lightgun with a mouse or Namco GunCon 2 (requires a removed R13 resistor on RP2350-USB-A boards).
 - [ ] Novation Launchpad support as an input device, allowing you to use your Launchpad as a fully customizable controller, great for fighting games or accessibility-related mappings.
 
