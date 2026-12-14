@@ -14,6 +14,7 @@ Firmware for the RP2040, capable of emulating gamepads for several game consoles
 - [ ] Communicator mode via TachiKom-A firmware
 - [ ] UVC to Xbox Video Camera mode via Saito firmware
 - [ ] Two new original Xbox-specific modes: "DDR" for emulating an official DDR gamepad, and "Lightgun", for emulating an official lightgun with a mouse or Namco GunCon 2 (requires a removed R13 resistor on RP2350-USB-A boards).
+- [ ] PS2 GunCon2 Emulation
 - [ ] Novation Launchpad support as an input device, allowing you to use your Launchpad as a fully customizable controller, great for fighting games or accessibility-related mappings.
 
 ## Supported platforms
